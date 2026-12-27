@@ -12,7 +12,8 @@ jobs:
       - name: Create project
         run: |
           mkdir -p app/src/main/java/com/markazadam/app app/src/main/assets
-          cp file_000000005d1c71fdb3fb1b2f6a6e2a4b.png app/src/main/assets/invoice.png
+          #cp file_000000005d1c71fdb3fb1b2f6a6e2a4b.png app/src/main/assets/invoice.png
+                    cp file_*.png app/src/main/assets/invoice.png
           cat > settings.gradle <<'EOF'
           rootProject.name='MarkazAdamApp'
           include ':app'
