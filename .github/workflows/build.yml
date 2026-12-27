@@ -1,7 +1,5 @@
 name: Build APK
-on:
-  push:
-  workflow_dispatch:
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -11,125 +9,97 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 8.7
-      - name: Create Android project
+      - name: Create project
         run: |
           mkdir -p app/src/main/java/com/markazadam/app app/src/main/assets
+          cp file_000000005d1c71fdb3fb1b2f6a6e2a4b.png app/src/main/assets/invoice.png
           cat > settings.gradle <<'EOF'
-          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
-          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
-          rootProject.name = "MarkazAdamApp"
-          include ":app"
+          rootProject.name='MarkazAdamApp'
+          include ':app'
           EOF
           cat > build.gradle <<'EOF'
-          plugins { id "com.android.application" version "8.5.2" apply false }
+          buildscript{repositories{google();mavenCentral()}dependencies{classpath 'com.android.tools.build:gradle:8.5.2'}}
+          allprojects{repositories{google();mavenCentral()}}
           EOF
           cat > app/build.gradle <<'EOF'
-          plugins { id "com.android.application" }
-          android {
-              namespace "com.markazadam.app"
-              compileSdk 34
-              defaultConfig {
-                  applicationId "com.markazadam.app"
-                  minSdk 24
-                  targetSdk 34
-                  versionCode 2
-                  versionName "2.0"
-              }
-          }
+          apply plugin:'com.android.application'
+          android{namespace 'com.markazadam.app';compileSdk 34
+          defaultConfig{applicationId 'com.markazadam.app';minSdk 24;targetSdk 34;versionCode 2;versionName '2.0'}}
           EOF
           cat > app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-              <application android:label="مركز آدم" android:theme="@android:style/Theme.Material.Light.NoActionBar">
-                  <activity android:name=".MainActivity" android:exported="true">
-                      <intent-filter>
-                          <action android:name="android.intent.action.MAIN"/>
-                          <category android:name="android.intent.category.LAUNCHER"/>
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>
+          <application android:label="مركز ادم" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+          <activity android:name=".MainActivity" android:exported="true">
+          <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+          </activity></application></manifest>
           EOF
           cat > app/src/main/java/com/markazadam/app/MainActivity.java <<'EOF'
           package com.markazadam.app;
-          import android.app.Activity;
-          import android.os.Bundle;
-          import android.webkit.WebSettings;
-          import android.webkit.WebView;
-          public class MainActivity extends Activity {
-              protected void onCreate(Bundle b) {
-                  super.onCreate(b);
-                  WebView w = new WebView(this);
-                  WebSettings s = w.getSettings();
-                  s.setJavaScriptEnabled(true);
-                  s.setDomStorageEnabled(true);
-                  s.setLoadWithOverviewMode(true);
-                  s.setUseWideViewPort(true);
-                  w.loadUrl("file:///android_asset/index.html");
-                  setContentView(w);
-              }
+          import android.app.Activity;import android.os.Bundle;import android.webkit.*;import android.print.*;
+          public class MainActivity extends Activity{
+            WebView w;
+            public class Bridge{@JavascriptInterface public void printPage(){runOnUiThread(()->{PrintManager p=(PrintManager)getSystemService(PRINT_SERVICE);p.print("فاتورة مركز ادم",w.createPrintDocumentAdapter("فاتورة"),new PrintAttributes.Builder().build());});}}
+            protected void onCreate(Bundle b){super.onCreate(b);w=new WebView(this);w.getSettings().setJavaScriptEnabled(true);w.addJavascriptInterface(new Bridge(),"Android");w.loadUrl("file:///android_asset/index.html");setContentView(w);}
           }
           EOF
-          cat > app/src/main/assets/index.html <<'EOF'
-          <!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
+                    cat > app/src/main/assets/index.html <<'EOF'
+          <!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8">
           <meta name="viewport" content="width=device-width,initial-scale=1">
           <style>
-          *{box-sizing:border-box;font-family:Arial,sans-serif}
-          body{margin:0;background:#e8e8e8;padding:8px}
-          .sheet{background:#fff;border:2px solid #172536;max-width:900px;margin:auto}
-          .head{background:#172536;color:#fff;text-align:center;padding:14px}
-          .head h1{margin:0;font-size:34px}.head p{margin:4px 0 0;color:#ffd7d7}
-          .title{background:#C9151E;color:#fff;text-align:center;font-size:24px;font-weight:bold;padding:8px}
-          .info{display:grid;grid-template-columns:1fr 1fr;gap:0}
-          .info label{background:#f2f2f2;border:1px solid #bbb;padding:8px;font-weight:bold}
-          input{width:100%;border:0;background:transparent;font-size:17px;text-align:center;outline:none}
-          .info input{text-align:right}
-          table{width:100%;border-collapse:collapse}
-          th{background:#172536;color:#fff;border:1px solid #172
-          td{border:1px solid #bbb;padding:6px 3px;height:42px}
-          tr:nth-child(even) td{background:#f7f7f7}
-          .sum{width:55%;margin-right:auto;border-collapse:collapse}
-          .sum td{font-weight:bold}
-          .sum td:first-child{background:#f2f2f2}
-          .final td{background:#C9151E!important;color:#fff;font-size:20px}
-          .final input{color:#fff;font-weight:bold}
-          button{width:100%;padding:14px;margin-top:10px;background:#172536;color:#fff;border:0;font-size:18px;font-weight:bold}
-          </style></head><body><div class="sheet">
-          <div class="head"><h1>مركز آدم</h1><p>فاتورة بيع</p></div>
-          <div class="title">فاتورة</div>
-          <div class="info">
-          <label>اسم الزبون <input id="customer"></label>
-          <label>رقم الفاتورة <input id="no" inputmode="numeric"></label>
-          <label>التاريخ <input id="date" type="date"></label>
-          <label>رقم الهاتف <input id="phone" inputmode="tel"></label>
+          body{margin:0;background:#ddd;font-family:sans-serif}
+          .page{max-width:800px;margin:auto;background:#fff}
+          .slice{position:relative;background-image:url(invoice.png);background-repeat:no-repeat}
+          .top{padding-top:66.4%;background-size:100% 213%;background-position:top}
+          .row{padding-top:6.64%;background-size:100% 2132%;background-position:0 49.3%}
+          .bottom{padding-top:41.8%;background-size:100% 338%;background-position:bottom}
+          input{position:absolute;border:1px dashed #c00;background:rgba(255,255,0,.18);font-size:17px;font-weight:bold;text-align:center;padding:0;box-sizing:border-box}
+          .no{left:8%;width:21%;top:74%;height:5.5%}
+          .date{right:8%;width:21%;top:74%;height:5.5%}
+          .name{right:8%;width:38%;top:80.5%;height:5.5%}
+          .phone{left:8%;width:34%;top:80.5%;height:5.5%}
+          .car{right:8%;width:38%;top:87%;height:5.5%}
+          .model{left:8%;width:34%;top:87%;height:5.5%}
+          .plate{right:8%;width:38%;top:93.5%;height:5.5%}
+          .num{right:2%;width:9%;top:15%;height:70%;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;position:absolute}
+          .desc{right:12%;width:54%;top:12%;height:76%;text-align:right}
+          .qty{right:67%;width:13%;top:12%;height:76%}
+          .price{right:81%;width:17%;top:12%;height:76%}
+          .tools{display:flex;gap:10px;padding:12px;background:#fff}
+          button{flex:1;padding:16px;font-size:19px;font-weight:bold;border:0;border-radius:10px;background:#c00;color:#fff}
+          button.add{background:#14532d}
+          @media print{.tools{display:none}input{border:0;background:transparent}}
+          </style></head><body><div class="page">
+          <div class="slice top">
+          <input class="no" placeholder="الرقم"><input class="date" type="date">
+          <input class="name" placeholder="اسم الزبون"><input class="phone" placeholder="الهاتف">
+          <input class="car" placeholder="السيارة"><input class="model" placeholder="الموديل">
+          <input class="plate" placeholder="رقم اللوحة">
           </div>
-          <table><thead><tr><th style="width:8%">ت</th><th>البيان</th><th style="width:15%">العدد</th><th style="width:20%">السعر</th><th style="width:22%">المبلغ</th></tr></thead>
-          <tbody id="rows"></tbody></table>
-                    <table class="sum">
-          <tr><td>المجموع</td><td><input id="total" readonly></td></tr>
-          <tr><td>الخصم</td><td><input id="discount" type="number" value="0" oninput="calc()"></td></tr>
-          <tr class="final"><td>المبلغ النهائي</td><td><input id="final" readonly></td></tr>
-          </table>
-          <button onclick="window.print()">طباعة / حفظ PDF</button>
+          <div id="rows"></div>
+          <div class="tools"><button class="add" onclick="addRow()">+ اضافة سطر</button></div>
+          EOF
+                    cat >> app/src/main/assets/index.html <<'EOF'
+          <div class="slice bottom">
+          <input id="cash" readonly value="" onclick="pay(this)" style="right:30%;width:7%;top:4%;height:7%">
+          <input id="credit" readonly value="" onclick="pay(this)" style="right:12%;width:7%;top:4%;height:7%">
+          <input id="notes" placeholder="ملاحظات" style="right:8%;width:52%;top:15%;height:18%">
+          <input id="total" readonly style="left:7%;width:24%;top:15%;height:7%">
+          <input id="discount" type="number" placeholder="الخصم" oninput="calc()" style="left:7%;width:24%;top:23%;height:7%">
+          <input id="final" readonly style="left:7%;width:24%;top:31%;height:7%">
+          </div>
+          <div class="tools"><button onclick="Android.printPage()">طباعة / حفظ PDF</button></div>
           </div><script>
-          var rows=document.getElementById('rows');
-          for(var i=1;i<=8;i++){
-            var tr=document.createElement('tr');
-            tr.innerHTML='<td style="text-align:center">'+i+'</td><td><input></td><td><input class="q" type="number" oninput="calc()"></td><td><input class="p" type="number" oninput="calc()"></td><td><input class="a" readonly></td>';
-            rows.appendChild(tr);
-          }
-          document.getElementById('date').value=new Date().toISOString().slice(0,10);
+          var n=0;
+          function addRow(){n++;var d=document.createElement('div');d.className='slice row';
+          d.innerHTML='<div class="num">'+n+'</div><input class="desc" placeholder="البيان"><input class="qty" type="number" placeholder="العدد"><input class="price" type="number" placeholder="السعر" oninput="calc()">';
+          document.getElementById('rows').appendChild(d);}
+          function pay(e){document.getElementById('cash').value='';document.getElementById('credit').value='';e.value='✓';}
           function num(v){return parseFloat(v)||0}
-          function fmt(v){return v.toLocaleString('en-US')}
-          function calc(){
-            var qs=document.querySelectorAll('.q'),ps=document.querySelectorAll('.p'),as=document.querySelectorAll('.a'),t=0;
-            for(var i=0;i<qs.length;i++){var a=num(qs[i].value)*num(ps[i].value);as[i].value=a?fmt(a):'';t+=a}
-            document.getElementById('total').value=fmt(t);
-            document.getElementById('final').value=fmt(t-num(document.getElementById('discount').value));
-          }
-          calc();
+          function calc(){var p=document.querySelectorAll('.price'),t=0;
+          for(var i=0;i<p.length;i++)t+=num(p[i].value);
+          total.value=t?t.toLocaleString('en-US'):'';
+          var f=t-num(discount.value);final.value=f?f.toLocaleString('en-US'):'';}
+          addRow();addRow();addRow();
           </script></body></html>
           EOF
       - name: Build APK
